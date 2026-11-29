@@ -1258,6 +1258,7 @@ function Outfitter:OutfitterButtonAdjust()
 	if IsClassicForever then
 		OutfitterButton:ClearAllPoints()
 		OutfitterFrame:ClearAllPoints()
+		OutfitterButtonFrame:SetParent(PaperDollItemsFrame)
 		OutfitterFrame:SetPoint("TOPLEFT", CharacterFrameModeTabs, "TOPRIGHT", -12, 0)
 		OutfitterButton:SetPoint("TOPRIGHT", PaperDollFrame, "TOPRIGHT", 0, -34)
 
