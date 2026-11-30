@@ -1260,7 +1260,7 @@ function Outfitter:OutfitterButtonAdjust()
 		OutfitterFrame:ClearAllPoints()
 		OutfitterButtonFrame:SetParent(PaperDollItemsFrame)
 		OutfitterFrame:SetPoint("TOPLEFT", CharacterFrameModeTabs, "TOPRIGHT", -12, 0)
-		OutfitterButton:SetPoint("TOPRIGHT", PaperDollFrame, "TOPRIGHT", 0, -34)
+		OutfitterButton:SetPoint("RIGHT", CharacterFrameRightPaneToggleButton, "LEFT", 10, 0)
 
 		OutfitterFrameTab2:ClearAllPoints()
 		OutfitterFrameTab2:SetPoint("RIGHT", OutfitterFrameTab1, "LEFT")
