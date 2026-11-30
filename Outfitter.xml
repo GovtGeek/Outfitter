@@ -1088,7 +1088,7 @@
 			</Frame>
 			<Frame name="OutfitterSlotEnables" hidden="true" setAllPoints="true">
 				<Frames>
-					<Button name="OutfitterEnableAll" inherits="OutfitterSmallButtonTemplate" text="Outfitter_cEnableNone">
+					<Button name="OutfitterEnableAll" inherits="OutfitterSmallButtonTemplate" text="Outfitter_cEnableAll">
 						<Size x="80" y="18"/>
 						<Anchors>
 							<Anchor point="TOPLEFT" relativeTo="PaperDollFrame">
@@ -1098,11 +1098,11 @@
 						<Scripts>
 							<OnClick>
 								PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
-								Outfitter:SetAllSlotEnables(false)
+								Outfitter:SetAllSlotEnables(true)
 							</OnClick>
 						</Scripts>
 					</Button>
-					<Button name="OutfitterEnableNone" inherits="OutfitterSmallButtonTemplate" text="Outfitter_cEnableAll">
+					<Button name="OutfitterEnableNone" inherits="OutfitterSmallButtonTemplate" text="Outfitter_cEnableNone">
 						<Size x="80" y="18"/>
 						<Anchors>
 							<Anchor point="LEFT" relativeTo="OutfitterEnableAll" relativePoint="RIGHT">
@@ -1112,7 +1112,7 @@
 						<Scripts>
 							<OnClick>
 								PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
-								Outfitter:SetAllSlotEnables(true)
+								Outfitter:SetAllSlotEnables(false)
 							</OnClick>
 						</Scripts>
 					</Button>
