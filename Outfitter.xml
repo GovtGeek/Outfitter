@@ -1323,14 +1323,12 @@
 				</Frames>
 				<Scripts>
 					<OnShow>
-						if CharacterLevelText then
-							CharacterLevelText:Hide()
-						end
+						if CharacterLevelText then CharacterLevelText:Hide() end
+						if CharacterGuildText then CharacterGuildText:Hide() end
 					</OnShow>
 					<OnHide>
-						if CharacterLevelText then
-							CharacterLevelText:Show()
-						end
+						if CharacterLevelText then CharacterLevelText:Show() end
+						if CharacterGuildText then CharacterGuildText:Show() end
 					</OnHide>
 				</Scripts>
 			</Frame>
