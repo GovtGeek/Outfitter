@@ -1260,13 +1260,22 @@ function Outfitter:OutfitterButtonAdjust()
 		OutfitterFrame:ClearAllPoints()
 		OutfitterButtonFrame:SetParent(PaperDollItemsFrame)
 		OutfitterFrame:SetPoint("TOPLEFT", CharacterFrameModeTabs, "TOPRIGHT", -12, 0)
-		OutfitterButton:SetPoint("TOPRIGHT", PaperDollFrame, "TOPRIGHT", 0, -34)
+		OutfitterButton:SetPoint("RIGHT", CharacterFrameRightPaneToggleButton, "LEFT", 10, 0)
+
+		OutfitterEnableAll:ClearAllPoints()
+		OutfitterEnableNone:ClearAllPoints()
+		OutfitterEnableAll:SetPoint("RIGHT", PaperDollLevelInfo, "CENTER")
+		OutfitterEnableNone:SetPoint("LEFT", PaperDollLevelInfo, "CENTER")
 
 		OutfitterFrameTab2:ClearAllPoints()
 		OutfitterFrameTab2:SetPoint("RIGHT", OutfitterFrameTab1, "LEFT")
 
 		OutfitterFrameTab3:ClearAllPoints()
 		OutfitterFrameTab3:SetPoint("RIGHT", OutfitterFrameTab2, "LEFT")
+	end
+	if IsMainline then
+		OutfitterButton:ClearAllPoints()
+		OutfitterButton:SetPoint("RIGHT", PaperDollSidebarTab1, "LEFT", 10, 0)
 	end
 	--[[-- TODO? Use this for all adjustments - remove the EquipmentManagerAdjust
 	if not IsClassicCataclysm then

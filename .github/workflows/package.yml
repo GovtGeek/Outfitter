@@ -93,7 +93,7 @@ jobs:
           chmod 666 /tmp/Outfitter/$ZIP_FILE_NAME
 
       - name: Upload artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: ${{ github.event.inputs.LOCAL_BUILD == 'false' }}
         with:
           name: ${{ needs.environment_variables.outputs.ZIP_FILE_NAME }}
@@ -111,13 +111,13 @@ jobs:
 
     steps:
       - name: Download artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: ${{ needs.environment_variables.outputs.ZIP_FILE_NAME }}
 
       - name: Create Release
         id: create_release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }} # This token is provided by Actions, you do not need to create your own token
         with:
