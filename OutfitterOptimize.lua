@@ -24,7 +24,7 @@ function Outfitter:PlayerCanDualWield()
 		return true
 	end
 	
-	return CanDualWield() and true or false
+	return CanDualWield()
 end
 
 -- Whether the item may be equipped in the off hand
