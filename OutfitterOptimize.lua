@@ -15,6 +15,53 @@ Outfitter.cStatIDItems =
 }
 
 ----------------------------------------
+-- Hand eligibility
+----------------------------------------
+
+-- Assumes the player can dual-wield on clients that don't provide CanDualWield
+function Outfitter:PlayerCanDualWield()
+	if not CanDualWield then
+		return true
+	end
+	
+	return CanDualWield() and true or false
+end
+
+-- Whether the item may be equipped in the off hand
+function Outfitter:ItemFitsOffHand(pItem)
+	local vInvType = pItem.InvType
+	
+	if vInvType == "INVTYPE_SHIELD"
+	or vInvType == "INVTYPE_HOLDABLE" then
+		return true
+	end
+	
+	if vInvType == "INVTYPE_WEAPON"
+	or vInvType == "INVTYPE_WEAPONOFFHAND" then
+		return self:PlayerCanDualWield()
+	end
+	
+	-- Two-handers only go in the off hand with Titan's Grip
+	if vInvType == "INVTYPE_2HWEAPON" then
+		return self.CanDualWield2H and self:PlayerCanDualWield()
+	end
+	
+	return false
+end
+
+function Outfitter:FilterOffHandItems(pItems)
+	local vFilteredItems = {}
+	
+	for _, vItem in ipairs(pItems) do
+		if self:ItemFitsOffHand(vItem) then
+			table.insert(vFilteredItems, vItem)
+		end
+	end
+	
+	return vFilteredItems
+end
+
+----------------------------------------
 -- Linear optimization (item-to-item comparisons)
 ----------------------------------------
 
@@ -123,7 +170,10 @@ function Outfitter:AddItemsWithStatToOutfit(pOutfit, pStat, pInventoryCache)
 	for vInventorySlot, vItems in pairs(pInventoryCache.ItemsBySlot) do
 		for vIndex, vItem in ipairs(vItems) do
 			-- Only consider items which aren't BoE (ie, must be already bound)
-			if not vItem:GetBoE() and vItem:GetMeetsRequirements() then
+			-- and which can actually be equipped in the off hand if they're off hand items
+			if not vItem:GetBoE()
+			and vItem:GetMeetsRequirements()
+			and (vItem.ItemSlotName ~= "SecondaryHandSlot" or self:ItemFitsOffHand(vItem)) then
 				
 				-- Score the item
 				local vScore = pStat:GetItemScore(vItem)
@@ -247,10 +297,14 @@ function Outfitter:CollapseMetaSlotsIfBetter(pOutfit, pStat)
 			local vCombination = vCombinations[vIndex]
 			
 			-- Ignore combinations where the main hand is empty if
-			-- that's not allowed with this combination
+			-- that's not allowed with this combination, and those
+			-- with an off hand item that can't be used there (ie, a
+			-- weapon when the player can't dual-wield)
 			
-			if vCombination.AllowEmptyMainHand
-			or vCombination.MainHand then
+			if (vCombination.AllowEmptyMainHand
+			or vCombination.MainHand)
+			and (not vCombination.SecondaryHand
+			or self:ItemFitsOffHand(vCombination.SecondaryHand)) then
 				local vCombinationValue = self:AddScores(vCombination.MainHand, vCombination.SecondaryHand, pStat)
 				
 				if not vBestCombinationIndex
@@ -669,6 +723,11 @@ function Outfitter._OutfitIterator:Construct(pName, pInventoryCache, pFilterStat
 	end
 	
 	for vInventorySlot, vItems in pairs(pInventoryCache.ItemsBySlot) do
+		-- Leave out items the player can't use in the off hand
+		if vInventorySlot == "SecondaryHandSlot" then
+			vItems = Outfitter:FilterOffHandItems(vItems)
+		end
+		
 		local vNumSlotItems = 0
 		local vNumItems = #vItems
 		
