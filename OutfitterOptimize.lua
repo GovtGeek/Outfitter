@@ -18,16 +18,15 @@ Outfitter.cStatIDItems =
 -- Hand eligibility
 ----------------------------------------
 
--- Assumes the player can dual-wield on clients that don't provide CanDualWield
 function Outfitter:PlayerCanDualWield()
-	if not CanDualWield then
+	-- Assume the player can on clients that don't provide CanDualWield
+	if not _G["CanDualWield"] then
 		return true
 	end
 	
 	return CanDualWield()
 end
 
--- Whether the item may be equipped in the off hand
 function Outfitter:ItemFitsOffHand(pItem)
 	local vInvType = pItem.InvType
 	
