@@ -415,13 +415,18 @@ function Outfitter.OutfitBar:GetOutfitTexture(pOutfit)
 end
 
 function Outfitter.OutfitBar:GetCursorTexture()
-	local vType, vParam1, vParam2 = GetCursorInfo()
+	local vType, vParam1, vParam2, vParam3 = GetCursorInfo()
 
 	if not vType then
 		return
 	end
 
 	if vType == "spell" then
+		-- GetSpellTexture was removed in 11.0, the third return is the spell ID
+		if C_Spell and C_Spell.GetSpellTexture and vParam3 then
+			return (C_Spell.GetSpellTexture(vParam3))
+		end
+
 		return GetSpellTexture(vParam1, vParam2)
 
 	elseif vType == "item" then
@@ -1012,7 +1017,8 @@ function Outfitter.OutfitBar._ChooseIconDialog:SetIconFilter(pText)
 		self.TextureSet = vTextureSet
 
 		if self.TextureSet.Activate then
-			self.TextureSet:Activate(self.Outfit)
+			-- Report a failure without skipping the UpdateIcons() below
+			xpcall(function() self.TextureSet:Activate(self.Outfit) end, geterrorhandler())
 		end
 	end
 
@@ -1254,7 +1260,14 @@ function Outfitter.OutfitBar.TextureSets.Spellbook:Activate()
 		for i = 1, GetNumSkillLines() do
 			local skillName, header = GetSkillLineInfo(i)
 			if not header then
-				local name, rank, iconID = GetSpellInfo(skillName)
+				local iconID
+
+				if GetSpellInfo then
+					iconID = select(3, GetSpellInfo(skillName))
+				elseif C_Spell and C_Spell.GetSpellTexture then
+					iconID = C_Spell.GetSpellTexture(skillName)
+				end
+
 				if iconID ~= nil then
 					if not usedIconIDs[iconID] then
 						table.insert(self.TextureList, iconID)
@@ -1263,41 +1276,75 @@ function Outfitter.OutfitBar.TextureSets.Spellbook:Activate()
 				end
 			end
 		end
-	else
+	elseif GetProfessions then
+		-- Professions the character doesn't have are nil, so don't stop at the first gap
 		local professions = {GetProfessions()}
-		for _, professionID in ipairs(professions) do
-			local name, iconID = GetProfessionInfo(professionID)
-			if not usedIconIDs[iconID] then
-				table.insert(self.TextureList, iconID)
-				usedIconIDs[iconID] = true
+		for i = 1, select("#", GetProfessions()) do
+			local professionID = professions[i]
+			if professionID then
+				local name, iconID = GetProfessionInfo(professionID)
+				if iconID and not usedIconIDs[iconID] then
+					table.insert(self.TextureList, iconID)
+					usedIconIDs[iconID] = true
+				end
 			end
 		end
 	end
 
-	-- Insert the spellbook category icons together
-	for tabIndex = 1, MAX_SKILLLINE_TABS do
-		local	categoryName, categoryIconID, categoryOffset, categoryNumSpells = GetSpellTabInfo(tabIndex)
+	-- Collect the spellbook categories and a way to read their icons
+	local categories = {}
+	local getSpellIconID
 
-		if not categoryName then
-			break
+	if C_SpellBook and C_SpellBook.GetNumSpellBookSkillLines then -- Retail/Forever
+		for tabIndex = 1, C_SpellBook.GetNumSpellBookSkillLines() do
+			local skillLineInfo = C_SpellBook.GetSpellBookSkillLineInfo(tabIndex)
+
+			if not skillLineInfo then
+				break
+			end
+
+			table.insert(categories, {
+				iconID = skillLineInfo.iconID,
+				offset = skillLineInfo.itemIndexOffset or 0,
+				numSpells = skillLineInfo.numSpellBookItems or 0,
+			})
 		end
 
-		if categoryIconID and not usedIconIDs[categoryIconID] then
-			table.insert(self.TextureList, categoryIconID)
-			usedIconIDs[categoryIconID] = true
+		getSpellIconID = function (spellIndex)
+			return C_SpellBook.GetSpellBookItemTexture(spellIndex, Enum.SpellBookSpellBank.Player)
+		end
+	else
+		for tabIndex = 1, MAX_SKILLLINE_TABS do
+			local	categoryName, categoryIconID, categoryOffset, categoryNumSpells = GetSpellTabInfo(tabIndex)
+
+			if not categoryName then
+				break
+			end
+
+			table.insert(categories, {
+				iconID = categoryIconID,
+				offset = categoryOffset,
+				numSpells = categoryNumSpells,
+			})
+		end
+
+		getSpellIconID = function (spellIndex)
+			return GetSpellTexture(spellIndex, BOOKTYPE_SPELL)
+		end
+	end
+
+	-- Insert the spellbook category icons together
+	for _, category in ipairs(categories) do
+		if category.iconID and not usedIconIDs[category.iconID] then
+			table.insert(self.TextureList, category.iconID)
+			usedIconIDs[category.iconID] = true
 		end
 	end
 
 	-- Now insert the icons from each category
-	for tabIndex = 1, MAX_SKILLLINE_TABS do
-		local	categoryName, categoryIconID, categoryOffset, categoryNumSpells = GetSpellTabInfo(tabIndex)
-
-		if not categoryName then
-			break
-		end
-
-		for spellIndex = categoryOffset + 1, categoryOffset + categoryNumSpells do
-			local spellIconID = GetSpellTexture(spellIndex, BOOKTYPE_SPELL)
+	for _, category in ipairs(categories) do
+		for spellIndex = category.offset + 1, category.offset + category.numSpells do
+			local spellIconID = getSpellIconID(spellIndex)
 
 			if spellIconID and not usedIconIDs[spellIconID] then
 				table.insert(self.TextureList, spellIconID)
