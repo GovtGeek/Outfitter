@@ -1383,7 +1383,7 @@ function Outfitter.OutfitBar.TextureSets.Inventory:Activate()
 		local	vSlotID = Outfitter.cSlotIDs[vInventorySlot]
 		local	vItemLink = Outfitter:GetInventorySlotIDLink(vSlotID)
 
-		if vItemLink == vParam2 then
+		if vItemLink then
 			local vTexture = GetInventoryItemTexture("player", vSlotID)
 
 			if vTexture and not vUsedTextures[vTexture] then
