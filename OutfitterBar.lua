@@ -1017,8 +1017,12 @@ function Outfitter.OutfitBar._ChooseIconDialog:SetIconFilter(pText)
 		self.TextureSet = vTextureSet
 
 		if self.TextureSet.Activate then
-			-- Report a failure without skipping the UpdateIcons() below
-			xpcall(function() self.TextureSet:Activate(self.Outfit) end, geterrorhandler())
+			-- Call in protected mode so a failure doesn't skip the UpdateIcons below
+			local vSucceeded, vMessage = pcall(self.TextureSet.Activate, self.TextureSet, self.Outfit)
+
+			if not vSucceeded then
+				Outfitter:ErrorMessage("Outfitter.OutfitBar: Couldn't list the %s icons: %s", self.IconSetID, tostring(vMessage))
+			end
 		end
 	end
 
@@ -1262,7 +1266,7 @@ function Outfitter.OutfitBar.TextureSets.Spellbook:Activate()
 			if not header then
 				local iconID
 
-				if GetSpellInfo then
+				if _G["GetSpellInfo"] then
 					iconID = select(3, GetSpellInfo(skillName))
 				elseif C_Spell and C_Spell.GetSpellTexture then
 					iconID = C_Spell.GetSpellTexture(skillName)
@@ -1276,7 +1280,7 @@ function Outfitter.OutfitBar.TextureSets.Spellbook:Activate()
 				end
 			end
 		end
-	elseif GetProfessions then
+	elseif _G["GetProfessions"] then
 		-- Professions the character doesn't have are nil, so don't stop at the first gap
 		local professions = {GetProfessions()}
 		for i = 1, select("#", GetProfessions()) do
