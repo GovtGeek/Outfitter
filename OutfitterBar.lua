@@ -427,7 +427,9 @@ function Outfitter.OutfitBar:GetCursorTexture()
 			return (C_Spell.GetSpellTexture(vParam3))
 		end
 
-		return GetSpellTexture(vParam1, vParam2)
+		if _G["GetSpellTexture"] then
+			return GetSpellTexture(vParam1, vParam2)
+		end
 
 	elseif vType == "item" then
 		for _, vInventorySlot in ipairs(Outfitter.cSlotNames) do
