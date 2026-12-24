@@ -8,6 +8,29 @@ BACKDROP_OUTFITTER_DIALOG_32_32 = {
 	insets = { left = 11, right = 12, top = 12, bottom = 11 },
 }
 
+local MAX_SKILLLINE_TABS = MAX_SKILLLINE_TABS or C_SpellBook.GetNumSpellBookSkillLines()
+local BOOKTYPE_SPELL = BOOKTYPE_SPELL or Enum.SpellBookSpellBank.Player
+local function _GetSpellTabInfo(tabIndex)
+		if type(GetSpellTabInfo) == "function" then
+			categoryName, categoryIconID, categoryOffset, categoryNumSpells = GetSpellTabInfo(tabIndex)
+		else
+			local skillInfo = C_SpellBook.GetSpellBookSkillLineInfo(tabIndex)
+			categoryName = skillInfo.name
+			categoryIconID = skillInfo.iconID
+			categoryOffset = skillInfo.itemIndexOffset
+			categoryNumSpells = skillInfo.numSpellBookItems
+		end
+		return categoryName, categoryIconID, categoryOffset, categoryNumSpells
+end
+
+local function _GetSpellTexture(spellIndex, bookType)
+	if type(GetSpellTexture) == "function" then
+		return GetSpellTexture(spellIndex, bookType)
+	else
+		return C_SpellBook.GetSpellBookItemTexture(spellIndex, bookType)
+	end
+end
+
 ----------------------------------------
 Outfitter.OutfitBar = {}
 ----------------------------------------
@@ -422,7 +445,7 @@ function Outfitter.OutfitBar:GetCursorTexture()
 	end
 
 	if vType == "spell" then
-		return GetSpellTexture(vParam1, vParam2)
+		return _GetSpellTexture(vParam1, vParam2)
 
 	elseif vType == "item" then
 		for _, vInventorySlot in ipairs(Outfitter.cSlotNames) do
@@ -1276,7 +1299,7 @@ function Outfitter.OutfitBar.TextureSets.Spellbook:Activate()
 
 	-- Insert the spellbook category icons together
 	for tabIndex = 1, MAX_SKILLLINE_TABS do
-		local	categoryName, categoryIconID, categoryOffset, categoryNumSpells = GetSpellTabInfo(tabIndex)
+		local categoryName, categoryIconID, categoryOffset, categoryNumSpells = _GetSpellTabInfo(tabIndex)
 
 		if not categoryName then
 			break
@@ -1290,14 +1313,14 @@ function Outfitter.OutfitBar.TextureSets.Spellbook:Activate()
 
 	-- Now insert the icons from each category
 	for tabIndex = 1, MAX_SKILLLINE_TABS do
-		local	categoryName, categoryIconID, categoryOffset, categoryNumSpells = GetSpellTabInfo(tabIndex)
+		local categoryName, categoryIconID, categoryOffset, categoryNumSpells = _GetSpellTabInfo(tabIndex)
 
 		if not categoryName then
 			break
 		end
 
 		for spellIndex = categoryOffset + 1, categoryOffset + categoryNumSpells do
-			local spellIconID = GetSpellTexture(spellIndex, BOOKTYPE_SPELL)
+			local spellIconID = _GetSpellTexture(spellIndex, BOOKTYPE_SPELL)
 
 			if spellIconID and not usedIconIDs[spellIconID] then
 				table.insert(self.TextureList, spellIconID)
