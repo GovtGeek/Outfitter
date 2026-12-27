@@ -8,19 +8,13 @@ BACKDROP_OUTFITTER_DIALOG_32_32 = {
 	insets = { left = 11, right = 12, top = 12, bottom = 11 },
 }
 
-local MAX_SKILLLINE_TABS = MAX_SKILLLINE_TABS or C_SpellBook.GetNumSpellBookSkillLines()
-local BOOKTYPE_SPELL = BOOKTYPE_SPELL or Enum.SpellBookSpellBank.Player
 local function _GetSpellTabInfo(tabIndex)
 		if type(GetSpellTabInfo) == "function" then
-			categoryName, categoryIconID, categoryOffset, categoryNumSpells = GetSpellTabInfo(tabIndex)
+			return GetSpellTabInfo(tabIndex)
 		else
 			local skillInfo = C_SpellBook.GetSpellBookSkillLineInfo(tabIndex)
-			categoryName = skillInfo.name
-			categoryIconID = skillInfo.iconID
-			categoryOffset = skillInfo.itemIndexOffset
-			categoryNumSpells = skillInfo.numSpellBookItems
+			return  skillInfo.name, skillInfo.iconID, skillInfo.itemIndexOffset, skillInfo.numSpellBookItems
 		end
-		return categoryName, categoryIconID, categoryOffset, categoryNumSpells
 end
 
 local function _GetSpellTexture(spellIndex, bookType)
@@ -1298,7 +1292,7 @@ function Outfitter.OutfitBar.TextureSets.Spellbook:Activate()
 	end
 
 	-- Insert the spellbook category icons together
-	for tabIndex = 1, MAX_SKILLLINE_TABS do
+	for tabIndex = 1, (MAX_SKILLLINE_TABS or C_SpellBook.GetNumSpellBookSkillLines()) do
 		local categoryName, categoryIconID, categoryOffset, categoryNumSpells = _GetSpellTabInfo(tabIndex)
 
 		if not categoryName then
@@ -1312,7 +1306,7 @@ function Outfitter.OutfitBar.TextureSets.Spellbook:Activate()
 	end
 
 	-- Now insert the icons from each category
-	for tabIndex = 1, MAX_SKILLLINE_TABS do
+	for tabIndex = 1, (MAX_SKILLLINE_TABS or C_SpellBook.GetNumSpellBookSkillLines()) do
 		local categoryName, categoryIconID, categoryOffset, categoryNumSpells = _GetSpellTabInfo(tabIndex)
 
 		if not categoryName then
@@ -1320,7 +1314,7 @@ function Outfitter.OutfitBar.TextureSets.Spellbook:Activate()
 		end
 
 		for spellIndex = categoryOffset + 1, categoryOffset + categoryNumSpells do
-			local spellIconID = _GetSpellTexture(spellIndex, BOOKTYPE_SPELL)
+			local spellIconID = _GetSpellTexture(spellIndex, (BOOKTYPE_SPELL or Enum.SpellBookSpellBank.Player))
 
 			if spellIconID and not usedIconIDs[spellIconID] then
 				table.insert(self.TextureList, spellIconID)
@@ -1359,14 +1353,14 @@ function Outfitter.OutfitBar.TextureSets.Inventory:Activate()
 		local	vSlotID = Outfitter.cSlotIDs[vInventorySlot]
 		local	vItemLink = Outfitter:GetInventorySlotIDLink(vSlotID)
 
-		if vItemLink == vParam2 then
+		--if vItemLink == vParam2 then
 			local vTexture = GetInventoryItemTexture("player", vSlotID)
 
 			if vTexture and not vUsedTextures[vTexture] then
 				table.insert(self.TextureList, vTexture)
 				vUsedTextures[vTexture] = true
 			end
-		end
+		--end
 	end
 
 	--
