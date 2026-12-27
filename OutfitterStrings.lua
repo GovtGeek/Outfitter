@@ -439,3 +439,4 @@ Outfitter.cNoItemsWithStat = "Couldn't generate an outfit because no items with 
 
 Outfitter.cRequiresPrefix = "Requires:"
 Outfitter.cUniqueEquippedSearchPattern = "^Unique%-Equipped: (.*) %((%d+)%)$"
+Outfitter.cUniqueEquippedItemSearchPattern = "^Unique%-Equipped$"
