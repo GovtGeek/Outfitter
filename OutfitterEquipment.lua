@@ -17,7 +17,7 @@ end
 
 function Outfitter._EquipmentChanges:findChangeForSlot(slotName)
 	for index, change in ipairs(self) do
-		if not change and change.SlotName == slotName then
+		if change and change.SlotName == slotName then
 			return change, index
 		end
 	end
@@ -249,7 +249,7 @@ function Outfitter._EquipmentChanges:adjustUniqueEquipSwaps()
 	end -- for
 end
 
-function Outfitter._EquipmentChanges:fixSlotSwapChange(changeIndex1, equipmentChange1, slotName1, changeIndex2, equipmentChange2, slotName2)
+function Outfitter._EquipmentChanges:FixSlotSwapChange(changeIndex1, equipmentChange1, slotName1, changeIndex2, equipmentChange2, slotName2)
 	-- No problem if both slots will be emptied
 
 	if not equipmentChange1.ItemLocation
