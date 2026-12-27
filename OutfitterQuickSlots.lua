@@ -1,4 +1,3 @@
-----[[----------------------------------------
 Outfitter.FlyoutsUnavailable = EquipmentFlyoutFrame == nil
 Outfitter._FlyoutQuickSlots = {}
 ----------------------------------------
@@ -19,41 +18,12 @@ function Outfitter._FlyoutQuickSlots:Construct()
 			if vOnPlayer then pItemTable[vLocation] = nil end
 		end
 	end
-	Outfitter._FlyoutQuickSlots._postGetItemsFunc = function (pItemSlotButton, pItemDisplayTable, pNumItems)
-		-- If the first item is the PLACEINBAGS item, then move it to the end
-		if pNumItems > 0 and (pItemDisplayTable[1] == EQUIPMENTFLYOUT_PLACEINBAGS_LOCATION) then
-			table.remove(pItemDisplayTable, 1)
-			table.insert(pItemDisplayTable, EQUIPMENTFLYOUT_PLACEINBAGS_LOCATION)
-		end
-		return vNumItems
-	end
 
 	-- Assume that if getItemsFunc is nil that we created vFlyoutSettings as {} and don't have anything to hook to
 	if vFlyoutSettings.getItemsFunc then
 		hooksecurefunc(vFlyoutSettings, "getItemsFunc", Outfitter._FlyoutQuickSlots._getItemsFunc)
-		hooksecurefunc(vFlyoutSettings, "postGetItemsFunc", Outfitter._FlyoutQuickSlots._postGetItemsFunc)
+		--hooksecurefunc(vFlyoutSettings, "postGetItemsFunc", Outfitter._FlyoutQuickSlots._postGetItemsFunc)
 	end
-	--[[
-	local vOrigGetItemsFunc = vFlyoutSettings.getItemsFunc
-	vFlyoutSettings.getItemsFunc = function (pSlotID, pItemTable, ...)
-		vOrigGetItemsFunc(pSlotID, pItemTable, ...)
-		-- Remove items on the player from the choices
-		for vLocation, vItemID in next, pItemTable do
-			local vOnPlayer = bit.band(vLocation, ITEM_INVENTORY_LOCATION_PLAYER + ITEM_INVENTORY_LOCATION_BAGS + ITEM_INVENTORY_LOCATION_BANK) == ITEM_INVENTORY_LOCATION_PLAYER
-			if vOnPlayer then pItemTable[vLocation] = nil end
-		end
-	end
-	local vOrigPostGetItemsFunc = vFlyoutSettings.postGetItemsFunc
-	vFlyoutSettings.postGetItemsFunc = function (pItemSlotButton, pItemDisplayTable, pNumItems)
-		local vNumItems = vOrigPostGetItemsFunc(pItemSlotButton, pItemDisplayTable, pNumItems)
-		-- If the first item is the PLACEINBAGS item, then move it to the end
-		if vNumItems > 0 and (pItemDisplayTable[1] == EQUIPMENTFLYOUT_PLACEINBAGS_LOCATION) then
-			table.remove(pItemDisplayTable, 1)
-			table.insert(pItemDisplayTable, EQUIPMENTFLYOUT_PLACEINBAGS_LOCATION)
-		end
-		return vNumItems
-	end
-	--]]
 end
 
 function Outfitter._FlyoutQuickSlots:PreClick(pButton, ...)
@@ -84,4 +54,3 @@ function Outfitter:InitializeQuickSlots()
 end
 
 Outfitter:RegisterOutfitEvent("OUTFITTER_INIT", function () Outfitter:InitializeQuickSlots() end)
---]]
