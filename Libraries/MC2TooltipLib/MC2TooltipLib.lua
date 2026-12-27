@@ -60,13 +60,16 @@ function Addon.TooltipLib:TooltipLines(tooltip)
 			tooltip[line] = fontString
 		end
 		
-		-- Get the color
-		local rgbColor = {}
-		rgbColor.r, rgbColor.g, rgbColor.b = fontString:GetTextColor()
-		return {
-			leftText = fontString:GetText(),
-			leftColor = rgbColor
-		}
+		if fontString then
+			-- Get the color
+			local rgbColor = {}
+			rgbColor.r, rgbColor.g, rgbColor.b = fontString:GetTextColor()
+			return {
+				leftText = fontString:GetText(),
+				leftColor = rgbColor
+			}
+		end
+		return {}
 	end
 end
 
