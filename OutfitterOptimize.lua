@@ -20,7 +20,8 @@ Outfitter.cStatIDItems =
 
 function Outfitter:GenerateSmartOutfit(pName, pStatConfig, pInventoryCache, pAllowEmptyOutfit, pCompletionFunc)
 	pInventoryCache:ResetIgnoreItemFlags()
-	--print(pStatConfig)
+	if Outfitter.Debug.Optimize then print(DevTools_Dump(pStatConfig)) end --DAC
+
 	if type(pStatConfig) == "string" then
 		local vStatID = pStatConfig
 		
@@ -33,14 +34,10 @@ function Outfitter:GenerateSmartOutfit(pName, pStatConfig, pInventoryCache, pAll
 		if vStatID then
 			--print(vStatID)
 			local vStatIDItems = self.cStatIDItems[vStatID]
-			
 			if vStatIDItems then
 				vOutfit = self:NewEmptyOutfit(pName)
-				
 				self:FindAndAddItemsToOutfit(vOutfit, nil, vStatIDItems, pInventoryCache)
-				
 				vOutfit.StatID = vStatID
-				
 				if pCompletionFunc then
 					pCompletionFunc(vOutfit)
 				end
@@ -48,9 +45,6 @@ function Outfitter:GenerateSmartOutfit(pName, pStatConfig, pInventoryCache, pAll
 				return vOutfit
 			end
 		end
-		
-		--
-		
 		pStatConfig = {{StatID = vStatID}}
 	end
 	
@@ -60,28 +54,23 @@ function Outfitter:GenerateSmartOutfit(pName, pStatConfig, pInventoryCache, pAll
 	
 	for _, vConfig in ipairs(pStatConfig) do
 		local vStat = self:GetStatByID(vConfig.StatID)
-		
 		if not vStat then
 			Outfitter:ErrorMessage("Unknown stat ID: %s", tostring(vConfig.StatID))
-			--print("Unknown stat ID: %s", tostring(vConfig.StatID))
 			return
 		end
-		--print(vConfig.StatID)
 		table.insert(vStatConfig, {Stat = vStat, StatID = vConfig.StatID, MinValue = vConfig.MinValue, MaxValue = vConfig.MaxValue})
 	end
 
 	-- Determine if this is complex
-	
 	local vComplex = #vStatConfig > 1
 	              or vStatConfig[1].Stat.Complex
 	              or vStatConfig[1].MinValue
 	              or vStatConfig[1].MaxValue
-	
-	--
-	
+
 	local vOutfit
-	
+
 	if vComplex then
+		if Outfitter.Debug.Optimize then print("GenerateSmartOutfit is complex") end --DAC
 		local vMultiStat = {Config = vStatConfig}
 		
 		setmetatable(vMultiStat, Outfitter._MultiStatMetaTable)
@@ -92,10 +81,10 @@ function Outfitter:GenerateSmartOutfit(pName, pStatConfig, pInventoryCache, pAll
 							nil,
 							vMultiStat, vStatConfig, pCompletionFunc)
 	else
+		if Outfitter.Debug.Optimize then print("GenerateSmartOutfit not complex") end --DAC
+
 		vOutfit = self:NewEmptyOutfit(pName)
-		
 		self:AddItemsWithStatToOutfit(vOutfit, vStatConfig[1].Stat, pInventoryCache)
-		
 		if not pAllowEmptyOutfit
 		and vOutfit:IsEmpty() then
 			return nil
@@ -115,20 +104,19 @@ end
 
 function Outfitter:AddItemsWithStatToOutfit(pOutfit, pStat, pInventoryCache)
 	local vItemStats
-	
+
 	if not pInventoryCache then
 		return
 	end
-	
+
 	for vInventorySlot, vItems in pairs(pInventoryCache.ItemsBySlot) do
 		for vIndex, vItem in ipairs(vItems) do
 			-- Only consider items which aren't BoE (ie, must be already bound)
 			if not vItem:GetBoE() and vItem:GetMeetsRequirements() then
-				
+			--if not vItem:GetBoE() and vItem:GetMeetsRequirements() and vItem:ValidForSlot(vInventorySlot) then
 				-- Score the item
 				local vScore = pStat:GetItemScore(vItem)
 				if vScore then
-					
 					-- Calculate the slot
 					local vSlotName = vItem.MetaSlotName
 					if not vSlotName then
@@ -153,21 +141,28 @@ function Outfitter:AddItemsWithStatToOutfit(pOutfit, pStat, pInventoryCache)
 end
 
 function Outfitter:AddOutfitStatItemIfBetter(pOutfit, pSlotName, pItemInfo, pStat, pScore)
+	if not pSlotName or not pItemInfo then return end
 	local vCurrentItem = pOutfit:GetItem(pSlotName)
 	local vAlternateSlotName = self.cHalfAlternateStatSlot[pSlotName]
 	
-	local vCurrentScore = vCurrentItem and pStat:GetItemScore(vCurrentItem)
+	local vCurrentScore = vCurrentItem and pStat:GetItemScore(vCurrentItem) or 0
 	
+	local vCurrentItemLevel = (vCurrentItem and vCurrentItem.Link) and C_Item.GetDetailedItemLevelInfo(vCurrentItem.Link) or 0
+	local pItemInfoItemLevel = (pItemInfo and pItemInfo.Link) and C_Item.GetDetailedItemLevelInfo(pItemInfo.Link) or 0
+
 	if self.Debug.Optimize then
-		self:DebugMessage("AddOutfitStatItemIfBetter for %s: %s (%s) compared to %s (%s)", tostring(pSlotName), tostring(vCurrentItem and vCurrentItem.Name), tostring(vCurrentScore), tostring(pItemInfo.Name), tostring(pScore))
+		--self:DebugMessage("AddOutfitStatItemIfBetter for %s: %s (%s) compared to %s (%s)", tostring(pSlotName), tostring(vCurrentItem and vCurrentItem.Name), tostring(vCurrentScore), tostring(pItemInfo.Name), tostring(pScore))
+		self:DebugMessage("AddOutfitStatItemIfBetter for %s: %s (%s) compared to %s (%s)", tostring(pSlotName), tostring(vCurrentItem and vCurrentItem.Link), tostring(vCurrentScore), tostring(pItemInfo.Link), tostring(pScore))
+		self:DebugMessage("Item levels current/passed: %s, %s", tostring(vCurrentItemLevel), tostring(pItemInfoItemLevel))
 	end
-	
-	if not vCurrentScore
-	or pScore > vCurrentScore then
+
+	--if not vCurrentScore or pScore > vCurrentScore then
+	if not vCurrentScore or pScore > vCurrentScore or ((pScore == vCurrentScore) and pItemInfoItemLevel > vCurrentItemLevel) then
+		if self.Debug.Optimize then
+			self:DebugMessage("AddOutfitStatItemIfBetter: %s is better than %s", tostring(pItemInfo and pItemInfo.Link), tostring(vCurrentItem and vCurrentItem.Link))
+		end
 		-- If we're bumping the current item, see if it should be moved to the alternate slot
-		
-		if vCurrentScore
-		and vAlternateSlotName then
+		if vCurrentScore and vAlternateSlotName then
 			if self.Debug.Optimize then
 				self:DebugMessage("AddOutfitStatItemIfBetter: Trying to push slot %s to slot %s", tostring(pSlotName), tostring(vAlternateSlotName))
 			end
@@ -205,17 +200,19 @@ end
 function Outfitter:CollapseMetaSlotsIfBetter(pOutfit, pStat)
 	if self.Debug.Optimize then
 		self:DebugMessage("CollapseMetaSlotsIfBetter: %s", tostring(pStat.ID))
-		self:DebugOutfitTable(pOutfit)
+		--self:DebugOutfitTable(pOutfit)
 	end
 	
 	-- Compare the weapon slot with the 1H/OH slots
-	
 	local vWeapon0Item = pOutfit:GetItem("Weapon0Slot")
 	local vWeapon1Item = pOutfit:GetItem("Weapon1Slot")
-	
+
+	if self.Debug.Optimize then
+		self:DebugMessage("CollapseMetaSlotsIfBetter - Slot: %s, W0 %s, W1, %s", tostring(pSlotName), tostring(vWeapon0Item.Link), tostring(vWeapon0Item.Link))
+	end
+
 	if vWeapon0Item or vWeapon1Item then
 		-- Try the various combinations of MH/OH/W0/W1
-		
 		local v1HItem = pOutfit:GetItem("MainHandSlot")
 		local vOHItem = pOutfit:GetItem("SecondaryHandSlot")
 		
@@ -225,19 +222,27 @@ function Outfitter:CollapseMetaSlotsIfBetter(pOutfit, pStat)
 			vCombinations =
 			{
 				{MainHand = v1HItem, SecondaryHand = vOHItem, AllowEmptyMainHand = true},
-				{MainHand = v1HItem, SecondaryHand = vWeapon0Item, AllowEmptyMainHand = false},
-				{MainHand = v1HItem, SecondaryHand = vWeapon1Item, AllowEmptyMainHand = false},
+				--{MainHand = v1HItem, SecondaryHand = vWeapon0Item, AllowEmptyMainHand = false},
+				--{MainHand = v1HItem, SecondaryHand = vWeapon1Item, AllowEmptyMainHand = false},
 				{MainHand = vWeapon0Item, SecondaryHand = vOHItem, AllowEmptyMainHand = true},
 				{MainHand = vWeapon1Item, SecondaryHand = vOHItem, AllowEmptyMainHand = true},
-				{MainHand = vWeapon0Item, SecondaryHand = vWeapon1Item, AllowEmptyMainHand = false},
+				--{MainHand = vWeapon0Item, SecondaryHand = vWeapon1Item, AllowEmptyMainHand = false},
 			}
+			if CanDualWield() then
+				--vCombinations.insert({MainHand = v1HItem, SecondaryHand = vWeapon0Item, AllowEmptyMainHand = false})
+				vCombinations.insert({MainHand = v1HItem, SecondaryHand = vWeapon1Item, AllowEmptyMainHand = false})
+				vCombinations.insert({MainHand = vWeapon0Item, SecondaryHand = vWeapon1Item, AllowEmptyMainHand = false})
+			end
 		else
 			vCombinations =
 			{
-				{MainHand = v1HItem, SecondaryHand = vWeapon1Item, AllowEmptyMainHand = false},
+				--{MainHand = v1HItem, SecondaryHand = vWeapon1Item, AllowEmptyMainHand = false},
 				{MainHand = vWeapon0Item, SecondaryHand = vOHItem, AllowEmptyMainHand = false},
 				{MainHand = vWeapon1Item, SecondaryHand = vOHItem, AllowEmptyMainHand = false},
 			}
+			if CanDualWield() then
+				vCombinations.insert({MainHand = v1HItem, SecondaryHand = vWeapon1Item, AllowEmptyMainHand = false})
+			end
 		end
 		
 		local vBestCombinationIndex = nil
@@ -246,9 +251,7 @@ function Outfitter:CollapseMetaSlotsIfBetter(pOutfit, pStat)
 		for vIndex, vCombination in ipairs(vCombinations) do
 			local vCombination = vCombinations[vIndex]
 			
-			-- Ignore combinations where the main hand is empty if
-			-- that's not allowed with this combination
-			
+			-- Ignore combinations where the main hand is empty if that's not allowed with this combination
 			if vCombination.AllowEmptyMainHand
 			or vCombination.MainHand then
 				local vCombinationValue = self:AddScores(vCombination.MainHand, vCombination.SecondaryHand, pStat)
@@ -273,22 +276,32 @@ function Outfitter:CollapseMetaSlotsIfBetter(pOutfit, pStat)
 	end
 	
 	-- Compare the 2H slot with the 1H/OH slots
-	
 	local v2HItem = pOutfit:GetItem("TwoHandSlot")
 	
 	if v2HItem then
+		if self.Debug.Optimize then
+			self:DebugMessage("CollapseMetaSlotsIfBetter checking 2HWeapon: %s", tostring(v2HItem and v2HItem.Link))
+		end
 		local v1HItem = pOutfit:GetItem("MainHandSlot")
 		local vOHItem = pOutfit:GetItem("SecondaryHandSlot")
 		local v1HOHScore = (v1HItem and pStat:GetItemScore(v1HItem) or 0) + (vOHItem and pStat:GetItemScore(vOHItem) or 0)
-		
-		local v2HScore = pStat:GetItemScore(v2HItem)
-		
-		if v2HScore
-		and v2HScore > v1HOHScore then
-			pOutfit:SetItem("MainHandSlot", v2HItem)
-			pOutfit:RemoveItem("SecondaryHandSlot")
+		local v2HScore = pStat:GetItemScore(v2HItem) or 0
+		local v1HItemItemLevel = (v1HItem and v1HItem.Link) and C_Item.GetDetailedItemLevelInfo(v1HItem.Link) or 0
+		local vOHItemItemLevel = (vOHItem and vOHItem.Link) and C_Item.GetDetailedItemLevelInfo(vOHItem.Link) or 0
+		local v1HOHItemLevelAverage = (v1HItemItemLevel + vOHItemItemLevel) / 2
+		local TwoHanderItemLevel = (v2HItem and v2HItem.Link) and C_Item.GetDetailedItemLevelInfo(v2HItem.Link) or 0
+
+		if self.Debug.Optimize then
+			self:DebugMessage("CollapseMetaSlotsIfBetter 2H/1HOH: %s/%s", tostring(v2HScore), tostring(v1HOHScore))
+			self:DebugMessage("CollapseMetaSlotsIfBetter 2H/1HOH: %s/%s", tostring(TwoHanderItemLevel), tostring(v1HOHItemLevelAverage))
 		end
-		
+
+		--if v2HScore and v2HScore > v1HOHScore then
+		if v2HScore > v1HOHScore or ((v2HScore == v1HOHScore) and TwoHanderItemLevel > v1HOHItemLevelAverage) then
+			pOutfit:SetItem("MainHandSlot", v2HItem)
+			pOutfit:AdjustOffhandSlot()
+		end
+
 		pOutfit:RemoveItem("TwoHandSlot")
 	end
 end
@@ -347,7 +360,6 @@ end
 
 function Outfitter:FindGeneticCombination(pName, pInventoryCache, pFilterStats, pStat, pStatParams, pCompletionFunc)
 	assert(pCompletionFunc)
-	
 	self.FindGeneticCombinationCoroutineRef = coroutine.create(self.FindGeneticCombinationThread)
 	
 	local vResult, vMessage = coroutine.resume(self.FindGeneticCombinationCoroutineRef, self, pName, pInventoryCache, pFilterStats, pStat, pStatParams, pCompletionFunc)
@@ -421,7 +433,7 @@ end
 
 function Outfitter:FindGeneticCombinationThread(pName, pInventoryCache, pFilterStats, pStat, pStatParams, pCompletionFunc)
 	assert(pCompletionFunc)
-	
+
 	local vMaxGenerations = 1000
 	local vPopulation = 300
 	local vNumParents = 25
@@ -433,7 +445,6 @@ function Outfitter:FindGeneticCombinationThread(pName, pInventoryCache, pFilterS
 	pInventoryCache:ResetIgnoreItemFlags()
 	
 	local vOutfitIterator = Outfitter:New(self._OutfitIterator, pName, pInventoryCache, pFilterStats)
-	
 	local vMaxYieldTime = 0.02
 	local vCancel
 	
@@ -486,7 +497,6 @@ function Outfitter:FindGeneticCombinationThread(pName, pInventoryCache, pFilterS
 	
 	for vGenerationIndex = 1, vMaxGenerations do
 		-- Mate the best parents randomly to generate new citizens
-		
 		for vChildIndex = vNumParents + 1, vPopulation do
 			local vParentIndex1 = math.random(vNumParents)
 			local vParentIndex2 = math.random(vNumParents)
@@ -516,13 +526,10 @@ function Outfitter:FindGeneticCombinationThread(pName, pInventoryCache, pFilterS
 				break
 			end
 		end
-		
+
 		-- Sort the new population by score
-		
 		self:SortCitizens(vCitizens, pStatParams)
-		
 		--
-		
 		if not vPreviousNoChangeCount
 		or vNoChangeCount > vPreviousNoChangeCount then
 			self:UpdateCombiProgress(vNoChangeCount)
@@ -537,7 +544,6 @@ function Outfitter:FindGeneticCombinationThread(pName, pInventoryCache, pFilterS
 		
 		if vPreviousBestScore == vBestScore then
 			vNoChangeCount = vNoChangeCount + 1
-			
 			if vNoChangeCount > vMaxNoChangeCount then
 				break
 			end
@@ -573,7 +579,6 @@ function Outfitter:FindGeneticCombinationThread(pName, pInventoryCache, pFilterS
 			Outfitter:FormatThousands(vNumOutfitsGenerated / vElapsedTime))
 		
 		Outfitter:NoteMessage("Best outfit score: %s", tostring(vBestScore))
-		
 		pCompletionFunc(vCitizens[1])
 	end
 end
@@ -660,28 +665,27 @@ Outfitter._OutfitIterator = {}
 
 function Outfitter._OutfitIterator:Construct(pName, pInventoryCache, pFilterStats)
 	self.Name = pName
-	
+
 	self.Slots = {}
 	self.NumCombinations = 1
-	
-	if Outfitter.Debug.Optimize then
-		print(pFilterStats)
-	end
-	
+
+	if Outfitter.Debug.Optimize then print("_OutfitIterator:Construct") end
+
 	for vInventorySlot, vItems in pairs(pInventoryCache.ItemsBySlot) do
+		--if Outfitter.Debug.Optimize then print("pInventoryCache.ItemsBySlot loop", vInventorySlot) end
 		local vNumSlotItems = 0
 		local vNumItems = #vItems
 		
 		if vNumItems > 0 then
 			-- Filter the items by stat
-			
 			local vFilteredItems = nil
 			
 			if pFilterStats then
 				vNumItems = 0
-				
 				for vItemIndex, vItem in ipairs(vItems) do
+					if Outfitter.Debug.Optimize then print("Construct", vItemIndex, vItem, vItem:GetMeetsRequirements()) end
 					if vItem:GetMeetsRequirements() then
+					--if vItem:GetMeetsRequirements() and vItem:ValidForSlot(vInventorySlot) then
 						for _, vStat in ipairs(pFilterStats) do
 							if vStat:GetItemScore(vItem) then
 								if not vFilteredItems then
@@ -984,7 +988,7 @@ function Outfitter._MultiStatConfig:SetConfig(pConfig)
 	local vNumConfigLines
 	
 	if not pConfig then
-		pConfig = {{StatID = "STA"}}
+		pConfig = {{StatID = ITEM_MOD_STAMINA_SHORT}}
 	end
 	
 	local vNumConfigLines = #pConfig
@@ -1031,7 +1035,7 @@ function Outfitter._MultiStatConfig:SetNumConfigLines(pNumLines)
 	for vIndex, vConfigLine in ipairs(self.ConfigLines) do
 		if vIndex <= pNumLines then
 			if vIndex > vOldNumConfigLines then
-				vConfigLine:SetConfig({StatID = "STA"})
+				vConfigLine:SetConfig({StatID = ITEM_MOD_STAMINA_SHORT})
 			end
 			
 			vConfigLine:Show()
@@ -1234,7 +1238,7 @@ end
 
 function Outfitter._MultiStatConfigLine:SetConfig(pConfig)
 	if not pConfig then
-		self:SetStatID("STA")
+		self:SetStatID(ITEM_MOD_STAMINA_SHORT)
 		self:SetOp("MAX")
 		self.MinValue:SetText("")
 	else
