@@ -162,9 +162,7 @@ function Outfitter._SimpleStat:GetUncachedItemScore(pItem)
 	local vStats = Outfitter.ItemStatsLib:statsForLink(pItem.Link)
 
 	-- Leave if no stats
-	if not vStats then
-		return
-	end
+	if not vStats then return end
 
 	-- Leave if the item is too high-level
 	if vStats.minLevel > UnitLevel("player") then
@@ -206,12 +204,12 @@ Outfitter.SimpleStatCategories =
 		Name = PLAYERSTAT_BASE_STATS,
 		Stats =
 		{
-			{ID = "STA", Name = Outfitter.ItemStatsLib.strings.Stamina, ExpansionMin = LE_EXPANSION_CLASSIC},
-			{ID = "STR", Name = Outfitter.ItemStatsLib.strings.Strength, ExpansionMin = LE_EXPANSION_CLASSIC},
-			{ID = "INT", Name = Outfitter.ItemStatsLib.strings.Intellect, ExpansionMin = LE_EXPANSION_CLASSIC},
-			{ID = "AGI", Name = Outfitter.ItemStatsLib.strings.Agility, ExpansionMin = LE_EXPANSION_CLASSIC},
+			{ID = ITEM_MOD_STAMINA_SHORT, Name = Outfitter.ItemStatsLib.strings.Stamina, ExpansionMin = LE_EXPANSION_CLASSIC},
+			{ID = ITEM_MOD_STRENGTH_SHORT, Name = Outfitter.ItemStatsLib.strings.Strength, ExpansionMin = LE_EXPANSION_CLASSIC},
+			{ID = ITEM_MOD_INTELLECT_SHORT, Name = Outfitter.ItemStatsLib.strings.Intellect, ExpansionMin = LE_EXPANSION_CLASSIC},
+			{ID = ITEM_MOD_AGILITY_SHORT, Name = Outfitter.ItemStatsLib.strings.Agility, ExpansionMin = LE_EXPANSION_CLASSIC},
 
-			{ID = "SPI", Name = Outfitter.ItemStatsLib.strings.Spirit, ExpansionMin = LE_EXPANSION_CLASSIC, ExpansionMax = LE_EXPANSION_WARLORDS_OF_DRAENOR},
+			{ID = ITEM_MOD_SPIRIT_SHORT, Name = Outfitter.ItemStatsLib.strings.Spirit, ExpansionMin = LE_EXPANSION_CLASSIC, ExpansionMax = LE_EXPANSION_WARLORDS_OF_DRAENOR},
 			{ID = "TOTAL_STATS", Name = Outfitter.cTotalStatsName, ExpansionMin = LE_EXPANSION_CLASSIC},
 			{ID = "ITEM_LEVEL", Name = Outfitter.cItemLevelName, ExpansionMin = LE_EXPANSION_CLASSIC},
 		},
