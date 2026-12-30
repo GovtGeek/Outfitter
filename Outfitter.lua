@@ -7323,7 +7323,7 @@ function Outfitter:TooltipContainsLine(pTooltip, pText)
 			return false
 		end
 
-		if vTextString:find(pText) then
+		if canaccesssecrets(vTextString) and vTextString:find(pText) then
 			local vColor = {}
 			vColor.r, vColor.g, vColor.b = vText:GetTextColor()
 			local vHSVColor = Outfitter:RGBToHSV(vColor)
