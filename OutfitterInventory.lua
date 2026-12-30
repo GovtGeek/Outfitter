@@ -146,7 +146,7 @@ function Outfitter:GetItemLocationLink(pItemLocation)
 	if pItemLocation.BagIndex then
 		return C_Container.GetContainerItemLink(pItemLocation.BagIndex, pItemLocation.BagSlotIndex)
 	elseif pItemLocation.SlotName then
-		return self:GetInventorySlotIDLink(pSlotID)
+		return self:GetInventorySlotIDLink(self.cSlotIDs[pItemLocation.SlotName])
 	else
 		self:ErrorMessage("Unknown location in GetItemLocationLink")
 		return
@@ -478,18 +478,14 @@ function Outfitter._ItemInfo:ParseGemLinkForUniqueEquips(link)
 	end
 
 	for line in Outfitter.TooltipLib:TooltipLines(tooltip) do
-		--if line.leftText then print(line.leftText) end
-		-- Check for Unique-Equipped
-		local type, count = line.leftText:match(Outfitter.cUniqueEquippedSearchPattern)
-		if type then
-			--print("Unique") --DAC
-			return type, tonumber(count)
-		end
+		if line and line.leftText then
+			-- Check for Unique-Equipped
+			local type, count = line.leftText:match(Outfitter.cUniqueEquippedSearchPattern)
+			if type then return type, tonumber(count) end
 
-		local matchString = line.leftText:match("^Unique%-Equipped$")
-		if matchString then
-			--print("Found unique equipped gem", gemName) --DAC
-			return gemName, 1
+			-- Text needs to get into the localization file
+			--if line.leftText:match("^Unique%-Equipped$") then return gemName, 1 end
+			if line.leftText:match(Outfitter.cUniqueEquippedItemSearchPattern) then return gemName, 1 end
 		end
 	end
 
@@ -1417,7 +1413,7 @@ function Outfitter._InventoryCache:InventorySlotContainsItem(inventorySlot, outf
 	local numItems = self:FindAllItemsOrAlt(outfitItem, nil, items)
 
 	if inventorySlot == "HeadSlot" then
-		Outfitter:DebugTable(items, "items")
+		--Outfitter:DebugTable(items, "items")
 	end
 
 	if numItems == 0 then
