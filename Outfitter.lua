@@ -25,16 +25,18 @@ Outfitter.IsMainline = IsMainline
 Outfitter.IsClassicPandaria = IsClassicPandaria
 Outfitter.IsClassicTBC = IsClassicTBC
 Outfitter.IsClassicEra = IsClassicEra
+Outfitter.IsClassicWrath = IsClassicWrath
+Outfitter.IsClassicCataclysm = IsClassicCataclysm
 
-function Outfitter:IsClassicCataclysm()
-	return IsClassicCataclysm
-end
+--[[
 function Outfitter:IsClassicWrath()
 	return IsClassicWrath
 end
---[[
 function Outfitter:IsClassicEra()
 	return WOW_PROJECT_ID == WOW_PROJECT_CLASSIC
+end
+function Outfitter:IsClassicCataclysm()
+	return IsClassicCataclysm
 end
 ]]
 ----------------------------------------
