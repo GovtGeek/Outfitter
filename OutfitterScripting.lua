@@ -914,7 +914,7 @@ if event == "OUTFIT_EQUIPPED" then
     end
 
     if setting.EnableFishTracking then
-        if Outfitter:IsClassicWrath then
+        if Outfitter.IsClassicWrath then
             setting.savedCurrentTracking = Outfitter:GetTrackingEnabled()
         end
         setting.savedTracking = Outfitter:GetTrackingEnabled(133888)
@@ -951,7 +951,7 @@ elseif event == "OUTFIT_UNEQUIPPED" then
 
     if setting.EnableFishTracking and setting.didSetTracking then
         Outfitter:SetTrackingEnabled(133888, setting.savedTracking)
-        if Outfitter:IsClassicWrath then
+        if Outfitter.IsClassicWrath then
             Outfitter:SetTrackingEnabled(setting.savedCurrentTracking, true)
         end
         setting.didSetTracking = nil
